@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Free Elevation Finder — Find Altitude of Any Location</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <style>
+        /* ─── RESET & BASE ─── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            width: 100%;
+            background: #1e293b;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            border: 1px solid #334155;
+        }
+
+        /* ─── HEADER ─── */
+        .app-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: #0f172a;
+            border-bottom: 2px solid #334155;
+            gap: 12px;
+        }
+
+        .app-header .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-header .logo i {
+            font-size: 28px;
+            color: #3b82f6;
+        }
+
+        .app-header .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .app-header .logo span {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            -webkit-text-fill-color: #94a3b8;
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .header-controls button,
+        .header-controls select {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .header-controls button:hover,
+        .header-controls select:hover {
+            background: #334155;
+            border-color: #475569;
+        }
+
+        .header-controls .btn-primary {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+        }
+
+        .header-controls .btn-primary:hover {
+            background: #2563eb;
+            border-color: #2563eb;
+        }
+
+        .header-controls .btn-danger {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: white;
+        }
+
+        .header-controls .btn-danger:hover {
+            background: #dc2626;
+            border-color: #dc2626;
+        }
+
+        .header-controls .btn-success {
+            background: #22c55e;
+            border-color: #22c55e;
+            color: white;
+        }
+
+        .header-controls .btn-success:hover {
+            background: #16a34a;
+            border-color: #16a34a;
+        }
+
+        /* ─── MAP ─── */
+        .map-wrapper {
+            position: relative;
+            width: 100%;
+            height: 520px;
+            background: #0f172a;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ─── SEARCH BAR OVERLAY ─── */
+        .search-overlay {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            width: 90%;
+            max-width: 500px;
+            display: flex;
+            gap: 8px;
+            background: #1e293b;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .search-overlay input {
+            flex: 1;
+            padding: 10px 14px;
+            border: none;
+            background: transparent;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .search-overlay input::placeholder {
+            color: #64748b;
+        }
+
+        .search-overlay button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            background: #3b82f6;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .search-overlay button:hover {
+            background: #2563eb;
+        }
+
+        /* ─── STATUS BAR ─── */
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: #0f172a;
+            border-top: 1px solid #334155;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            background: #1e293b;
+            border-radius: 6px;
+            border: 1px solid #334155;
+        }
+
+        .status-item i {
+            color: #3b82f6;
+            width: 18px;
+        }
+
+        .status-item .label {
+            color: #94a3b8;
+        }
+
+        .status-item .value {
+            color: #f1f5f9;
+            font-weight: 600;
+        }
+
+        .status-item .value.elevation {
+            color: #22c55e;
+        }
+
+        /* ─── ELEVATION PROFILE ─── */
+        .profile-section {
+            background: #0f172a;
+            padding: 16px 24px;
+            border-top: 1px solid #334155;
+            display: none;
+        }
+
+        .profile-section.active {
+            display: block;
+        }
+
+        .profile-section h3 {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            font-weight: 400;
+            margin-bottom: 12px;
+        }
+
+        .profile-chart {
+            width: 100%;
+            height: 80px;
+            background: #1e293b;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            display: flex;
+            align-items: flex-end;
+            padding: 8px;
+            gap: 4px;
+            overflow-x: auto;
+        }
+
+        .profile-bar {
+            flex: 1;
+            min-width: 8px;
+            background: linear-gradient(to top, #3b82f6, #22c55e);
+            border-radius: 3px 3px 0 0;
+            transition: height 0.3s;
+            position: relative;
+            height: 0%;
+        }
+
+        .profile-bar:hover {
+            opacity: 0.8;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 768px) {
+            .app-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            .header-controls {
+                justify-content: center;
+            }
+
+            .header-controls button,
+            .header-controls select {
+                font-size: 0.75rem;
+                padding: 6px 10px;
+            }
+
+            .map-wrapper {
+                height: 380px;
+            }
+
+            .status-bar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+            }
+
+            .search-overlay {
+                width: 95%;
+                top: 10px;
+            }
+
+            .search-overlay input {
+                font-size: 0.85rem;
+                padding: 8px 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .app-header .logo h1 {
+                font-size: 1.1rem;
+            }
+
+            .header-controls button,
+            .header-controls select {
+                font-size: 0.7rem;
+                padding: 4px 8px;
+            }
+
+            .status-item {
+                font-size: 0.8rem;
+                padding: 4px 8px;
+            }
+
+            .map-wrapper {
+                height: 300px;
+            }
+        }
+
+        /* ─── CUSTOM MARKER POPUP ─── */
+        .elevation-popup {
+            padding: 4px 0;
+        }
+
+        .elevation-popup .elevation-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #22c55e;
+        }
+
+        .elevation-popup .elevation-unit {
+            font-size: 1rem;
+            color: #94a3b8;
+            margin-left: 4px;
+        }
+
+        .elevation-popup .coords {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 4px;
+            font-family: monospace;
+        }
+
+        .elevation-popup .dms {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        /* ─── LOADING SPINNER ─── */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #334155;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ─── TOAST NOTIFICATION ─── */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s ease;
+            z-index: 9999;
+            max-width: 360px;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error {
+            border-color: #ef4444;
+        }
+
+        .toast.error .toast-icon {
+            color: #ef4444;
+        }
+
+        .toast.success .toast-icon {
+            color: #22c55e;
+        }
+
+        .toast .toast-icon {
+            margin-right: 10px;
+        }
+
+        /* ─── STATS GRID ─── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
+            width: 100%;
+        }
+
+        .stat-card {
+            background: #1e293b;
+            padding: 6px 12px;
+            border-radius: 6px;
+            text-align: center;
+            border: 1px solid #334155;
+        }
+
+        .stat-card .stat-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #f1f5f9;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- ─── HEADER ─── -->
+        <header class="app-header">
+            <div class="logo">
+                <i class="fas fa-mountain"></i>
+                <div>
+                    <h1>Elevation Finder</h1>
+                    <span>Free · Open Source</span>
+                </div>
+            </div>
+            <div class="header-controls">
+                <select id="unitSelect">
+                    <option value="meters">Meters (m)</option>
+                    <option value="feet">Feet (ft)</option>
+                </select>
+                <button id="undoBtn" title="Remove last point">
+                    <i class="fas fa-undo"></i> Undo
+                </button>
+                <button id="clearBtn" class="btn-danger" title="Clear all markers">
+                    <i class="fas fa-trash"></i> Clear
+                </button>
+                <button id="exportBtn" class="btn-success" title="Export data">
+                    <i class="fas fa-download"></i> Export
+                </button>
+            </div>
+        </header>
+
+        <!-- ─── MAP ─── -->
+        <div class="map-wrapper">
+            <div id="map"></div>
+
+            <!-- Search Overlay -->
+            <div class="search-overlay">
+                <input type="text" id="searchInput" placeholder="Search for a location..." />
+                <button id="searchBtn"><i class="fas fa-search"></i> Go</button>
+            </div>
+        </div>
+
+        <!-- ─── STATUS BAR ─── -->
+        <div class="status-bar">
+            <div class="status-item">
+                <i class="fas fa-map-pin"></i>
+                <span class="label">Points:</span>
+                <span class="value" id="pointCount">0</span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-arrow-up"></i>
+                <span class="label">Elevation:</span>
+                <span class="value elevation" id="lastElevation">—</span>
+                <span id="elevationUnit">m</span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-layer-group"></i>
+                <span class="label">Lowest:</span>
+                <span class="value" id="lowestElevation">—</span>
+                <span id="lowestUnit">m</span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-layer-group"></i>
+                <span class="label">Highest:</span>
+                <span class="value" id="highestElevation">—</span>
+                <span id="highestUnit">m</span>
+            </div>
+            <div class="status-item">
+                <i class="fas fa-arrow-right"></i>
+                <span class="label">Avg:</span>
+                <span class="value" id="avgElevation">—</span>
+                <span id="avgUnit">m</span>
+            </div>
+        </div>
+
+        <!-- ─── ELEVATION PROFILE ─── -->
+        <div class="profile-section" id="profileSection">
+            <h3><i class="fas fa-chart-bar"></i> Elevation Profile</h3>
+            <div class="profile-chart" id="profileChart"></div>
+        </div>
+    </div>
+
+    <!-- ─── TOAST NOTIFICATION ─── -->
+    <div class="toast" id="toast">
+        <i class="fas fa-info-circle toast-icon"></i>
+        <span id="toastMessage">Ready</span>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 1. CONFIG & STATE
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            const CONFIG = {
+                map: {
+                    center: [20.5937, 78.9629],
+                    zoom: 5,
+                    maxZoom: 19,
+                    minZoom: 3
+                },
+                elevation: {
+                    api: 'https://api.open-elevation.com/api/v1/lookup',
+                    fallback: 'https://elevation-api.io/api/elevation',
+                    timeout: 8000
+                },
+                units: {
+                    default: 'meters',
+                    available: ['meters', 'feet']
+                }
+            };
+
+            const state = {
+                markers: [],
+                elevationData: [], // [{lat, lng, elevation}]
+                currentUnit: 'meters',
+                isLoading: false,
+                lastSearch: null
+            };
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 2. DOM REFS
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            const mapContainer = document.getElementById('map');
+            const pointCountEl = document.getElementById('pointCount');
+            const lastElevationEl = document.getElementById('lastElevation');
+            const elevationUnitEl = document.getElementById('elevationUnit');
+            const lowestElevationEl = document.getElementById('lowestElevation');
+            const highestElevationEl = document.getElementById('highestElevation');
+            const avgElevationEl = document.getElementById('avgElevation');
+            const lowestUnitEl = document.getElementById('lowestUnit');
+            const highestUnitEl = document.getElementById('highestUnit');
+            const avgUnitEl = document.getElementById('avgUnit');
+            const unitSelect = document.getElementById('unitSelect');
+            const undoBtn = document.getElementById('undoBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const exportBtn = document.getElementById('exportBtn');
+            const searchInput = document.getElementById('searchInput');
+            const searchBtn = document.getElementById('searchBtn');
+            const profileSection = document.getElementById('profileSection');
+            const profileChart = document.getElementById('profileChart');
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 3. LEAFLET MAP INIT
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            const map = L.map('map', {
+                center: CONFIG.map.center,
+                zoom: CONFIG.map.zoom,
+                zoomControl: true,
+                attributionControl: true,
+                fadeAnimation: true,
+                zoomAnimation: true
+            });
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
+                maxZoom: CONFIG.map.maxZoom,
+                minZoom: CONFIG.map.minZoom
+            }).addTo(map);
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 4. ELEVATION API
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            async function fetchElevation(lat, lng) {
+                const url = `${CONFIG.elevation.api}?locations=${lat},${lng}`;
+
+                try {
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), CONFIG.elevation.timeout);
+
+                    const response = await fetch(url, {
+                        signal: controller.signal,
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    });
+
+                    clearTimeout(timeout);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.results && data.results.length > 0) {
+                        return data.results[0].elevation;
+                    }
+
+                    throw new Error('No elevation data returned');
+                } catch (error) {
+                    // Fallback to alternative API
+                    try {
+                        const fallbackUrl = `${CONFIG.elevation.fallback}?lat=${lat}&lng=${lng}`;
+                        const response = await fetch(fallbackUrl);
+
+                        if (!response.ok) {
+                            throw new Error(`Fallback API error: ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        return data.elevation || data.altitude || null;
+                    } catch (fallbackError) {
+                        console.warn('Fallback API also failed:', fallbackError);
+                        return null;
+                    }
+                }
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 5. UNIT CONVERSION
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            function convertElevation(meters, unit) {
+                if (unit === 'feet') {
+                    return meters * 3.28084;
+                }
+                return meters;
+            }
+
+            function getUnitLabel(unit) {
+                return unit === 'feet' ? 'ft' : 'm';
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 6. CORE FUNCTIONS
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            function formatDMS(lat, lng) {
+                const toDMS = (coord, isLat) => {
+                    const abs = Math.abs(coord);
+                    const degrees = Math.floor(abs);
+                    const minutes = Math.floor((abs - degrees) * 60);
+                    const seconds = ((abs - degrees - minutes / 60) * 3600).toFixed(1);
+                    const direction = isLat ?
+                        (coord >= 0 ? 'N' : 'S') :
+                        (coord >= 0 ? 'E' : 'W');
+                    return `${degrees}°${minutes}'${seconds}"${direction}`;
+                };
+                return `${toDMS(lat, true)} ${toDMS(lng, false)}`;
+            }
+
+            function showToast(message, type = 'success') {
+                toast.className = 'toast';
+                toastMessage.textContent = message;
+
+                if (type === 'error') {
+                    toast.classList.add('error');
+                    toast.querySelector('.toast-icon').className = 'fas fa-exclamation-circle toast-icon';
+                } else {
+                    toast.classList.add('success');
+                    toast.querySelector('.toast-icon').className = 'fas fa-check-circle toast-icon';
+                }
+
+                toast.classList.add('show');
+                clearTimeout(toast._hideTimeout);
+                toast._hideTimeout = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3500);
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 7. MARKER MANAGEMENT
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            function createElevationMarker(lat, lng, elevation) {
+                const unit = state.currentUnit;
+                const converted = convertElevation(elevation, unit);
+                const unitLabel = getUnitLabel(unit);
+
+                const popupContent = `
+                    <div class="elevation-popup">
+                        <div>
+                            <span class="elevation-value">${converted.toFixed(1)}</span>
+                            <span class="elevation-unit">${unitLabel}</span>
+                        </div>
+                        <div class="coords">${lat.toFixed(6)}°, ${lng.toFixed(6)}°</div>
+                        <div class="dms">${formatDMS(lat, lng)}</div>
+                        <div style="margin-top:6px;font-size:0.75rem;color:#64748b;">
+                            <i class="fas fa-calendar"></i> ${new Date().toLocaleTimeString()}
+                        </div>
+                    </div>
+                `;
+
+                const icon = L.divIcon({
+                    className: 'custom-marker',
+                    html: `<div style="
+                        background: #3b82f6;
+                        width: 32px;
+                        height: 32px;
+                        border-radius: 50%;
+                        border: 3px solid white;
+                        box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: white;
+                        font-size: 14px;
+                        font-weight: 700;
+                        transform: translate(-50%, -50%);
+                    ">${state.elevationData.length + 1}</div>`,
+                    iconSize: [32, 32],
+                    iconAnchor: [16, 16]
+                });
+
+                const marker = L.marker([lat, lng], { icon: icon, draggable: true })
+                    .addTo(map)
+                    .bindPopup(popupContent, {
+                        maxWidth: 260,
+                        className: 'elevation-popup-wrapper'
+                    });
+
+                // Drag handler
+                marker.on('dragend', async function(e) {
+                    const pos = e.target.getLatLng();
+                    const index = state.markers.indexOf(marker);
+
+                    if (index !== -1) {
+                        showToast('Updating elevation...', 'success');
+
+                        const newElevation = await fetchElevation(pos.lat, pos.lng);
+
+                        if (newElevation !== null) {
+                            state.elevationData[index] = {
+                                lat: pos.lat,
+                                lng: pos.lng,
+                                elevation: newElevation
+                            };
+
+                            // Update popup
+                            const unit = state.currentUnit;
+                            const converted = convertElevation(newElevation, unit);
+                            const unitLabel = getUnitLabel(unit);
+
+                            marker.setPopupContent(`
+                                <div class="elevation-popup">
+                                    <div>
+                                        <span class="elevation-value">${converted.toFixed(1)}</span>
+                                        <span class="elevation-unit">${unitLabel}</span>
+                                    </div>
+                                    <div class="coords">${pos.lat.toFixed(6)}°, ${pos.lng.toFixed(6)}°</div>
+                                    <div class="dms">${formatDMS(pos.lat, pos.lng)}</div>
+                                    <div style="margin-top:6px;font-size:0.75rem;color:#64748b;">
+                                        <i class="fas fa-calendar"></i> ${new Date().toLocaleTimeString()}
+                                    </div>
+                                </div>
+                            `);
+
+                            updateStats();
+                            updateProfile();
+
+                            showToast('Elevation updated!', 'success');
+                        } else {
+                            showToast('Failed to update elevation', 'error');
+                        }
+                    }
+                });
+
+                // Open popup after a short delay
+                setTimeout(() => marker.openPopup(), 300);
+
+                return marker;
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 8. ADD POINT
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            async function addPoint(lat, lng) {
+                if (state.isLoading) {
+                    showToast('Please wait for current operation to finish', 'error');
+                    return;
+                }
+
+                state.isLoading = true;
+                showToast('Fetching elevation data...', 'success');
+
+                const elevation = await fetchElevation(lat, lng);
+
+                state.isLoading = false;
+
+                if (elevation === null) {
+                    showToast('Failed to get elevation data', 'error');
+                    return;
+                }
+
+                state.elevationData.push({ lat, lng, elevation });
+
+                const marker = createElevationMarker(lat, lng, elevation);
+                state.markers.push(marker);
+
+                updateStats();
+                updateProfile();
+                updateUI();
+
+                showToast(`Elevation: ${elevation.toFixed(1)}m`, 'success');
+
+                // Fit bounds if more than 1 point
+                if (state.elevationData.length >= 2) {
+                    const group = L.latLngBounds(state.elevationData.map(d => [d.lat, d.lng]));
+                    map.fitBounds(group, { padding: [50, 50], maxZoom: 14 });
+                }
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 9. REMOVE POINTS
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            function undoLastPoint() {
+                if (state.markers.length === 0) return;
+
+                const marker = state.markers.pop();
+                map.removeLayer(marker);
+                state.elevationData.pop();
+
+                updateStats();
+                updateProfile();
+                updateUI();
+
+                showToast('Last point removed', 'success');
+            }
+
+            function clearAll() {
+                if (state.markers.length === 0) return;
+
+                state.markers.forEach(m => map.removeLayer(m));
+                state.markers = [];
+                state.elevationData = [];
+
+                updateStats();
+                updateProfile();
+                updateUI();
+
+                showToast('All points cleared', 'success');
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 10. UPDATE UI
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            function updateUI() {
+                pointCountEl.textContent = state.elevationData.length;
+            }
+
+            function updateStats() {
+                const data = state.elevationData;
+                const unit = state.currentUnit;
+                const unitLabel = getUnitLabel(unit);
+
+                if (data.length === 0) {
+                    lastElevationEl.textContent = '—';
+                    lowestElevationEl.textContent = '—';
+                    highestElevationEl.textContent = '—';
+                    avgElevationEl.textContent = '—';
+                    return;
+                }
+
+                const last = data[data.length - 1];
+                const elevations = data.map(d => d.elevation);
+                const min = Math.min(...elevations);
+                const max = Math.max(...elevations);
+                const avg = elevations.reduce((a, b) => a + b, 0) / elevations.length;
+
+                const lastConv = convertElevation(last.elevation, unit);
+                const minConv = convertElevation(min, unit);
+                const maxConv = convertElevation(max, unit);
+                const avgConv = convertElevation(avg, unit);
+
+                lastElevationEl.textContent = lastConv.toFixed(1);
+                lowestElevationEl.textContent = minConv.toFixed(1);
+                highestElevationEl.textContent = maxConv.toFixed(1);
+                avgElevationEl.textContent = avgConv.toFixed(1);
+
+                elevationUnitEl.textContent = unitLabel;
+                lowestUnitEl.textContent = unitLabel;
+                highestUnitEl.textContent = unitLabel;
+                avgUnitEl.textContent = unitLabel;
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 11. ELEVATION PROFILE
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            function updateProfile() {
+                const data = state.elevationData;
+
+                if (data.length < 2) {
+                    profileSection.classList.remove('active');
+                    return;
+                }
+
+                profileSection.classList.add('active');
+
+                const elevations = data.map(d => d.elevation);
+                const max = Math.max(...elevations);
+                const min = Math.min(...elevations);
+                const range = max - min || 1;
+
+                profileChart.innerHTML = '';
+
+                elevations.forEach((elev, index) => {
+                    const bar = document.createElement('div');
+                    bar.className = 'profile-bar';
+                    const height = ((elev - min) / range) * 100;
+                    bar.style.height = `${Math.max(10, height)}%`;
+
+                    const unit = state.currentUnit;
+                    const converted = convertElevation(elev, unit);
+                    const unitLabel = getUnitLabel(unit);
+
+                    bar.title = `Point ${index + 1}: ${converted.toFixed(1)} ${unitLabel}`;
+
+                    // Color gradient based on elevation
+                    const ratio = (elev - min) / range;
+                    const r = Math.round(59 + 196 * ratio);
+                    const g = Math.round(130 + 66 * (1 - ratio));
+                    const b = Math.round(246 - 100 * ratio);
+                    bar.style.background = `rgb(${r}, ${g}, ${b})`;
+
+                    profileChart.appendChild(bar);
+                });
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 12. EXPORT DATA
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            function exportData() {
+                if (state.elevationData.length === 0) {
+                    showToast('No data to export', 'error');
+                    return;
+                }
+
+                const unit = state.currentUnit;
+                const unitLabel = getUnitLabel(unit);
+
+                // CSV
+                let csv = 'Latitude,Longitude,Elevation (m),Elevation (' + unitLabel + ')\n';
+                state.elevationData.forEach(d => {
+                    const converted = convertElevation(d.elevation, unit);
+                    csv += `${d.lat},${d.lng},${d.elevation.toFixed(2)},${converted.toFixed(2)}\n`;
+                });
+
+                // GeoJSON
+                const features = state.elevationData.map(d => ({
+                    type: 'Feature',
+                    geometry: {
+                        type: 'Point',
+                        coordinates: [d.lng, d.lat]
+                    },
+                    properties: {
+                        elevation_m: d.elevation,
+                        elevation_ft: d.elevation * 3.28084,
+                        timestamp: new Date().toISOString()
+                    }
+                }));
+
+                const geojson = {
+                    type: 'FeatureCollection',
+                    features: features,
+                    properties: {
+                        total_points: state.elevationData.length,
+                        unit: unit,
+                        generated: new Date().toISOString()
+                    }
+                };
+
+                // Create download
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+                const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `elevation_data_${timestamp}.geojson`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast(`Exported ${state.elevationData.length} points`, 'success');
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 13. SEARCH
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            async function searchLocation(query) {
+                if (!query.trim()) {
+                    showToast('Please enter a location name', 'error');
+                    return;
+                }
+
+                try {
+                    // Using OpenStreetMap Nominatim for geocoding (free, no API key)
+                    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`;
+
+                    const response = await fetch(url, {
+                        headers: {
+                            'User-Agent': 'ElevationFinder/1.0'
+                        }
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Search failed');
+                    }
+
+                    const data = await response.json();
+
+                    if (data.length === 0) {
+                        showToast('Location not found', 'error');
+                        return;
+                    }
+
+                    const result = data[0];
+                    const lat = parseFloat(result.lat);
+                    const lng = parseFloat(result.lon);
+
+                    map.setView([lat, lng], 12);
+                    addPoint(lat, lng);
+
+                    searchInput.value = '';
+                    showToast(`Found: ${result.display_name}`, 'success');
+                } catch (error) {
+                    console.error('Search error:', error);
+                    showToast('Search failed. Please try again.', 'error');
+                }
+            }
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 14. EVENT HANDLERS
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            // Map click
+            map.on('click', function(e) {
+                const { lat, lng } = e.latlng;
+                addPoint(lat, lng);
+            });
+
+            // Unit change
+            unitSelect.addEventListener('change', function() {
+                state.currentUnit = this.value;
+                updateStats();
+                updateProfile();
+
+                // Update all marker popups
+                state.markers.forEach((marker, index) => {
+                    const data = state.elevationData[index];
+                    if (data) {
+                        const converted = convertElevation(data.elevation, state.currentUnit);
+                        const unitLabel = getUnitLabel(state.currentUnit);
+
+                        marker.setPopupContent(`
+                            <div class="elevation-popup">
+                                <div>
+                                    <span class="elevation-value">${converted.toFixed(1)}</span>
+                                    <span class="elevation-unit">${unitLabel}</span>
+                                </div>
+                                <div class="coords">${data.lat.toFixed(6)}°, ${data.lng.toFixed(6)}°</div>
+                                <div class="dms">${formatDMS(data.lat, data.lng)}</div>
+                                <div style="margin-top:6px;font-size:0.75rem;color:#64748b;">
+                                    <i class="fas fa-calendar"></i> Updated
+                                </div>
+                            </div>
+                        `);
+                    }
+                });
+            });
+
+            // Buttons
+            undoBtn.addEventListener('click', undoLastPoint);
+            clearBtn.addEventListener('click', clearAll);
+            exportBtn.addEventListener('click', exportData);
+
+            // Search
+            searchBtn.addEventListener('click', function() {
+                searchLocation(searchInput.value);
+            });
+
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    searchLocation(searchInput.value);
+                }
+            });
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 15. KEYBOARD SHORTCUTS
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'z') {
+                    e.preventDefault();
+                    undoLastPoint();
+                }
+                if (e.key === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    if (!['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
+                        clearAll();
+                    }
+                }
+                if (e.key === 'e' && !e.ctrlKey && !e.metaKey) {
+                    if (!['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
+                        exportData();
+                    }
+                }
+                if (e.key === 'm' && !e.ctrlKey && !e.metaKey) {
+                    if (!['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
+                        unitSelect.value = unitSelect.value === 'meters' ? 'feet' : 'meters';
+                        unitSelect.dispatchEvent(new Event('change'));
+                        showToast(`Switched to ${unitSelect.value}`, 'success');
+                    }
+                }
+            });
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 16. RESPONSIVE MAP RESIZE
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            let resizeTimer;
+            window.addEventListener('resize', function() {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    map.invalidateSize();
+                }, 200);
+            });
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 17. INITIAL DEMO
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            // Add some demo points after a delay
+            setTimeout(async () => {
+                const demoPoints = [
+                    { lat: 28.6139, lng: 77.2090, name: 'Delhi' },
+                    { lat: 19.0760, lng: 72.8777, name: 'Mumbai' },
+                    { lat: 27.1751, lng: 78.0421, name: 'Agra (Taj Mahal)' },
+                ];
+
+                let added = 0;
+                for (const point of demoPoints) {
+                    await addPoint(point.lat, point.lng);
+                    added++;
+                    // Small delay between additions
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+
+                if (added > 0) {
+                    const group = L.latLngBounds(state.elevationData.map(d => [d.lat, d.lng]));
+                    map.fitBounds(group, { padding: [80, 80], maxZoom: 8 });
+                    showToast(`Added ${added} demo locations`, 'success');
+                }
+            }, 1000);
+
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+            // 18. INIT
+            // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+            updateUI();
+
+            console.log('🏔️ Elevation Finder ready!');
+            console.log('💡 Click the map to add points');
+            console.log('⌨️ Shortcuts: Ctrl+Z=Undo, C=Clear, E=Export, M=Toggle Units');
+
+        })();
+    </script>
+</body>
+</html>
